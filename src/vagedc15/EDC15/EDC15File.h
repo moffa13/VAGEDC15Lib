@@ -20,6 +20,7 @@ public:
 	static std::vector<uint8_t> readFile(const std::filesystem::path& path);
 	static constexpr size_t flashToECUOffset = 0x80000;
 	static constexpr size_t flashSize = 0x80000;
+    bool isOldECU() const;
 	uint16_t readWordAligned(size_t pos) const;
 	uint16_t readWord(size_t pos) const;
 	void writeLittleEndian(size_t pos, uint16_t data);

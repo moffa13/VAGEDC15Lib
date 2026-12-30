@@ -18,6 +18,32 @@ EDC15File::EDC15File(std::filesystem::path const& path) : _flash(readFile(path))
     Logger::debug("Opening file with software {}", getFirmwareInfos());
 }
 
+/// <summary>
+/// Tells if it is using different DPPs
+/// "Old ECUs" have codeblocks of size 0xC000 and not 0x10000
+/// This function finds common patterns to decide if that's if the binary has smaller codeblocks or not
+/// </summary>
+/// <returns></returns>
+bool EDC15File::isOldECU() const {
+    const auto pattern = findPattern("C1 02 00 68 00 25 03 00 00 10 27", 0);
+    const auto patternVM = findPattern("04 00 00 00 68 00 25 03 FF 03", 0);
+
+    const auto isCodeblockAddress = [](std::optional<size_t> addr, size_t offset, size_t patternOffset) {
+        return addr && (*addr - patternOffset) == offset;
+    };
+
+    if (isCodeblockAddress(pattern, 0x4C000, 1) ||
+        isCodeblockAddress(pattern, 0x5C000, 1) ||
+        isCodeblockAddress(pattern, 0x6C000, 1) ||
+        isCodeblockAddress(patternVM, 0x4C000, 2) ||
+        isCodeblockAddress(patternVM, 0x5C000, 2) ||
+        isCodeblockAddress(patternVM, 0x6C000, 2)) {
+        return false;
+    }
+
+    return true;
+}
+
 std::vector<PatternByte> EDC15File::parsePattern(std::string_view pattern)
 {
     std::vector<PatternByte> out;
