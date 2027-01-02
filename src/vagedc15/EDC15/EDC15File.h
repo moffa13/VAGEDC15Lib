@@ -13,6 +13,22 @@ struct PatternByte {
 	bool wildcard{};
 };
 
+struct Map2D {
+	uint32_t address;
+	uint16_t YID;
+	uint16_t YRamAddr;
+	uint16_t YSize;
+	uint16_t XID;
+	uint16_t XRamAddr;
+	uint16_t XSize;
+	uint16_t size;
+};
+
+struct Map2DList {
+	uint32_t baseAddress;
+	std::vector < Map2D> maps;
+};
+
 class EDC15File
 {
 public:
@@ -37,6 +53,9 @@ public:
 	std::string_view getVAGPartnumber() const;
 	static std::string_view getVAGPartnumber(std::string_view text);
 	static std::vector<PatternByte> containerToPatternByte(std::span<uint8_t> span);
+	void showAllMaps();
+	Map2DList findMaps();
+	void addAxisRamAddresses(Map2DList& maps);
 	std::vector<uint8_t>& data() { return _flash; }
 	const std::vector<uint8_t>& data() const { return _flash; }
 	std::vector<uint8_t> _flash;
@@ -45,5 +64,17 @@ protected:
 	const std::size_t _sizeAsWord;
 private:
 	std::span<const uint8_t> getBlock(size_t addr, size_t len);
+	std::vector<uint16_t> getWordBlock(size_t addr, size_t len);
+	bool isLikelyEmptyCodeblock(uint32_t addr, size_t len);
+	std::pair<uint32_t, std::vector<uint16_t>> getValidCodeBlockSpan();
+	Map2D find2DMap(std::span<const uint16_t> block, uint32_t baseAddr);
+	std::vector<uint32_t> getCodeblocksAddresses() const;
+	size_t getCodeblockSize() const;
+	static bool isProbableAxisSize(uint16_t s);
+	static bool isProbableBoschID(uint16_t id);
+	static uint16_t reverseIndianness(uint16_t v);
+	std::string toPattern(uint16_t v);
+	uint16_t read(const std::span<const uint16_t>& span, uint32_t offset);
+	mutable std::optional<bool> _oldECU{};
 };
 
